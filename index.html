@@ -129,7 +129,7 @@ const ClientApp = ({ m, toast }) => {
     <div className="p-5">
       <div className="brand text-3xl leading-tight mt-2">${m.name}</div>
       <p className="mut mt-1">Your loyalty card in 10 seconds. No app to download, no password.</p>
-      <div className="mt-5 opacity-90"><${Card} m=${m} code="RW-·····" stamps=${3}/></div>
+      <div className="mt-5 opacity-90"><${Card} m=${m} code="NS-·····" stamps=${3}/></div>
       <form onSubmit=${join} className="mt-5 space-y-3">
         <label className="block text-sm font-semibold" htmlFor="f-name">Your first name</label>
         <input id="f-name" value=${name} onInput=${e => setName(e.target.value)} className="w-full pnl rounded-xl px-4 py-3" placeholder="Emma" autoComplete="given-name"/>
@@ -221,7 +221,7 @@ const Scanner = ({ m, toast }) => {
     </div>
     <form onSubmit=${e => { e.preventDefault(); find(code); }} className="flex gap-2">
       <label htmlFor="m-code" className="sr-only">Customer code</label>
-      <input id="m-code" value=${code} onInput=${e => setCode(e.target.value)} placeholder="Type code: RW-XXXXX" className="flex-1 min-w-0 pnl rounded-xl px-4 uppercase"/>
+      <input id="m-code" value=${code} onInput=${e => setCode(e.target.value)} placeholder="Type code: NS-XXXXX" className="flex-1 min-w-0 pnl rounded-xl px-4 uppercase"/>
       <button className="rounded-xl bg-[#111111] text-white px-5 font-semibold">OK</button>
     </form>
     ${hit ? html`<div className="pnl rounded-3xl p-4">
@@ -282,7 +282,7 @@ const Settings = ({ m, setM, toast }) => {
       <button onClick=${save} className="w-full rounded-xl bg-[#111111] text-white font-bold py-3">Save</button>
     </div>
     <div className="text-sm mut">Preview</div>
-    <${Card} m=${{ ...m, ...f }} code="RW-PREVIEW" stamps=${Math.round(f.stamps_required * .6)}/>
+    <${Card} m=${{ ...m, ...f }} code="NS-PREVIEW" stamps=${Math.round(f.stamps_required * .6)}/>
   </div>`;
 };
 
