@@ -38,8 +38,8 @@ create table public.customers (
   full_name   text not null,
   email       text,
   phone       text,
-  -- identifiant unique affiché sous le QR code (ex. HOM-7F3K2)
-  public_code text unique not null default ('HOM-' || upper(substr(encode(gen_random_bytes(4),'hex'),1,5))),
+  -- identifiant unique affiché sous le QR code (ex. RW-7F3K2)
+  public_code text unique not null default ('RW-' || upper(substr(encode(gen_random_bytes(4),'hex'),1,5))),
   created_at  timestamptz not null default now()
 );
 
