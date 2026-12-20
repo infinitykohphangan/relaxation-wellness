@@ -186,7 +186,7 @@ const ClientApp = ({ m, toast }) => {
       <span className="text-sm font-bold shrink-0">Review ›</span></a>` : null}
     <div className="grid grid-cols-2 gap-2 mt-2">
       <button onClick=${() => toast('Apple Wallet: coming soon')} className="rounded-xl bg-black text-white text-sm font-semibold flex items-center justify-center gap-2"><${I} n="wal" s=${16}/>Apple Wallet</button>
-      <button onClick=${() => toast('Google Wallet: coming soon')} className="rounded-xl pnl text-sm font-semibold flex items-center justify-center gap-2"><${I} n="wal" s=${16}/>Google Wallet</button>
+      <button onClick=${async () => { try { const { data, error } = await sb.functions.invoke('google-wallet-link', { body: { slug: MERCHANT_SLUG } }); if (error || !data?.url) throw error || new Error('no url'); window.location.href = data.url; } catch (e) { toast('Google Wallet: coming soon'); } }} className="rounded-xl pnl text-sm font-semibold flex items-center justify-center gap-2"><${I} n="wal" s=${16}/>Google Wallet</button>
     </div>
     <div className="grid grid-cols-2 gap-2 mt-4">
       <div className="pnl rounded-2xl p-3"><div className="text-xs mut">Rewards earned</div><div className="text-2xl font-extrabold">${card.rewards_redeemed}</div></div>
