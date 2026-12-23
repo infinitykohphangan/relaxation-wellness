@@ -101,12 +101,6 @@ const Card = ({ m, code, stamps, bump }) => {
 
 /* ===================== Parcours client ===================== */
 const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-const bdayYear = cu => { const now = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Bangkok' })); now.setHours(0, 0, 0, 0);
-  for (const y of [now.getFullYear(), now.getFullYear() - 1]) { const last = new Date(y, cu.birth_month, 0).getDate(); const b = new Date(y, cu.birth_month - 1, Math.min(cu.birth_day, last)); const e = new Date(b); e.setDate(b.getDate() + 6); if (now >= b && now <= e) return y; }
-  return 'none'; };
-const BdayPick = ({ bd, setBd, bmo, setBmo }) => html`<div className="grid grid-cols-2 gap-2">
-  <select aria-label="Birthday day" value=${bd} onChange=${e => setBd(e.target.value)} className="pnl rounded-xl px-3 py-3 text-base"><option value="">Day</option>${Array.from({ length: 31 }, (_, i) => html`<option key=${i} value=${i + 1}>${i + 1}</option>`)}</select>
-  <select aria-label="Birthday month" value=${bmo} onChange=${e => setBmo(e.target.value)} className="pnl rounded-xl px-3 py-3 text-base"><option value="">Month</option>${MONTHS.map((mo, i) => html`<option key=${mo} value=${i + 1}>${mo}</option>`)}</select></div>`;
 
 const REF_KEY = 'ref_' + MERCHANT_SLUG;
 (() => { const r = new URLSearchParams(location.search).get('ref'); if (r) try { localStorage.setItem(REF_KEY, r.trim().toUpperCase().slice(0, 20)); } catch (e) {} })();
@@ -125,7 +119,6 @@ const ClientApp = ({ m, toast }) => {
     if (!cust) return setState({ loading: false, none: true });
     let { data: card } = await sb.from('loyalty_cards').select('*').eq('merchant_id', m.id).eq('customer_id', cust.id).maybeSingle();
     if (!card) { const r = await sb.from('loyalty_cards').insert({ merchant_id: m.id, customer_id: cust.id }).select().single(); card = r.data; }
-    if (cust.birth_day && bdayYear(cust) !== 'none' && card.birthday_year !== bdayYear(cust)) { const r = await sb.rpc('claim_birthday', { p_card: card.id }); if (!r.error && r.data) { card = r.data; prev.current = card.stamps; toast('Happy birthday! 🎂 A free stamp was added to your card'); } }
     const { data: tx } = await sb.from('transactions').select('*').eq('card_id', card.id).order('created_at', { ascending: false }).limit(20);
     const refTx = (tx || []).filter(t => t.type === 'referral'); const newRef = seenRef.current ? refTx.filter(t => !seenRef.current.has(t.id)) : [];
     seenRef.current = new Set(refTx.map(t => t.id));
@@ -162,8 +155,6 @@ const ClientApp = ({ m, toast }) => {
         <label className="block text-sm font-semibold" htmlFor="f-wa">WhatsApp <span className="mut font-normal">(optional, with country code)</span></label>
         <input id="f-wa" type="tel" value=${wa} onInput=${e => setWa(e.target.value)} className="w-full pnl rounded-xl px-4 py-3" placeholder="+66 81 234 5678" autoComplete="tel" inputMode="tel"/>
         ${email.trim() || wa.trim() ? html`<label className="flex items-start gap-3 text-sm cursor-pointer"><input type="checkbox" checked=${optin} onChange=${e => setOptin(e.target.checked)} className="mt-1 w-5 h-5 shrink-0 accent-[#E0218A]"/><span>Yes, send me offers and news by email or WhatsApp. I can stop at any time.</span></label>` : null}
-        <div className="block text-sm font-semibold">Birthday <span className="mut font-normal">(optional, get a free stamp 🎂)</span></div>
-        <${BdayPick} bd=${bd} setBd=${setBd} bmo=${bmo} setBmo=${setBmo}/>
         <button disabled=${busy} className="w-full rounded-xl bg-[#E0218A] text-[#1a0010] font-bold py-3">${busy ? 'Creating…' : 'Get my card'}</button>
         <p className="text-xs mut">Your card is saved on this phone. Add the app to your home screen to find it easily.</p>
       </form>
@@ -190,10 +181,6 @@ const ClientApp = ({ m, toast }) => {
       <div className="pnl rounded-2xl p-3"><div className="text-xs mut">Rewards earned</div><div className="text-2xl font-extrabold">${card.rewards_redeemed}</div></div>
       <div className="pnl rounded-2xl p-3"><div className="text-xs mut">Member since</div><div className="text-lg font-bold">${new Date(card.created_at).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })}</div></div>
     </div>
-    ${!cust.birth_day ? html`<div className="pnl rounded-2xl p-3 mt-4 space-y-2">
-      <div className="font-bold text-sm">🎂 Add your birthday</div><div className="text-xs mut">Get a free stamp during your birthday week.</div>
-      <${BdayPick} bd=${bd} setBd=${setBd} bmo=${bmo} setBmo=${setBmo}/>
-      <button disabled=${!bd || !bmo} onClick=${async () => { const r = await sb.rpc('set_birthday', { p_day: +bd, p_month: +bmo }); if (r.error) return toast(errMsg(r.error)); toast('Birthday saved!'); load(); }} className=${`w-full rounded-xl font-bold py-2 ${bd && bmo ? 'bg-[#111111] text-white' : 'pnl opacity-50'}`}>Save my birthday</button></div>` : null}
     <h3 className="font-bold mt-5 mb-2 flex items-center gap-2"><${I} n="hist" s=${18}/>History</h3>
     <ul className="pnl rounded-2xl">
       ${tx.length === 0 ? html`<li className="p-4 mut text-sm">No visits yet. Show your QR code at reception after your treatment to get your first stamp.</li>` : null}
