@@ -186,7 +186,7 @@ const ClientApp = ({ m, toast }) => {
       ${tx.length === 0 ? html`<li className="p-4 mut text-sm">No visits yet. Show your QR code at reception after your treatment to get your first stamp.</li>` : null}
       ${tx.map(t => html`<li key=${t.id} className="p-3 flex items-center gap-3 border-b last:border-0" style=${{ borderColor: 'var(--line)' }}>
         <span className=${`w-9 h-9 rounded-full grid place-items-center shrink-0 ${t.type === 'reward' ? 'bg-[#E0218A] text-[#1a0010]' : 'bg-[#111111] text-white'}`}><${I} n=${t.type === 'reward' ? 'gift' : 'check'} s=${16}/></span>
-        <div className="flex-1"><div className="text-sm font-semibold">${t.type === 'reward' ? `Reward: ${m.reward_label}` : t.type === 'birthday' ? '🎂 Birthday gift: +1 stamp' : t.type === 'referral' ? `🤝 ${t.note || 'A friend'} joined: +1 stamp` : `+${t.quantity} stamp${t.quantity > 1 ? 's' : ''}`}</div><div className="text-xs mut">${fmt(t.created_at)}</div></div></li>`)}
+        <div className="flex-1"><div className="text-sm font-semibold">${t.type === 'reward' ? `Reward: ${m.reward_label}` : t.type === 'birthday' ? '🎂 Birthday gift: +1 stamp' : t.type === 'transfer' ? '📱 Stamps moved from your old card' : t.type === 'referral' ? `🤝 ${t.note || 'A friend'} joined: +1 stamp` : `+${t.quantity} stamp${t.quantity > 1 ? 's' : ''}`}</div><div className="text-xs mut">${fmt(t.created_at)}</div></div></li>`)}
     </ul>
     <p className="text-center text-xs mut mt-6"><a href="#staff" className="underline">Staff area</a></p>
     ${inv ? html`<div className="fixed inset-0 z-40 bg-black/70 grid place-items-center p-4" onClick=${() => setInv(false)} role="dialog" aria-modal="true">
@@ -223,6 +223,37 @@ const StaffLogin = ({ onDone, toast }) => {
     <button disabled=${busy} className="w-full rounded-xl bg-[#111111] text-white font-bold py-3">${busy ? 'Signing in…' : 'Sign in'}</button>
     <p className="text-center text-xs mut"><a href="./" className="underline">Back to customer card</a></p>
   </form>`;
+};
+
+const Transfer = ({ m, hit, toast, onDone }) => {
+  const [open, setOpen] = useState(false); const [q, setQ] = useState(''); const [rows, setRows] = useState(null); const [busy, setBusy] = useState(false);
+  const search = async e => {
+    e.preventDefault(); if (q.trim().length < 2) return toast('Type at least 2 characters');
+    const { data, error } = await sb.rpc('staff_search_cards', { p_merchant: m.id, p_q: q });
+    if (error) return toast(errMsg(error));
+    setRows((data || []).filter(r => r.card_id !== hit.card_id));
+  };
+  const move = async r => {
+    if (!confirm(`Move ${r.stamps} stamp(s) from ${r.full_name} (${r.public_code}) to ${hit.full_name} (${hit.public_code})? The old card goes back to 0.`)) return;
+    setBusy(true); const { data, error } = await sb.rpc('staff_transfer_card', { p_from: r.card_id, p_to: hit.card_id }); setBusy(false);
+    if (error) return toast(errMsg(error));
+    setOpen(false); setRows(null); setQ(''); onDone(data);
+  };
+  if (!open) return html`<button onClick=${() => setOpen(true)} className="w-full mt-3 rounded-xl pnl font-semibold text-sm py-3">📱 New phone? Get old stamps back</button>`;
+  return html`<div className="mt-3 rounded-2xl pnl p-3 space-y-2">
+    <p className="text-sm font-bold">Find the OLD card</p>
+    <p className="text-xs mut">Check with the customer that it is really theirs.</p>
+    <form onSubmit=${search} className="flex gap-2">
+      <input value=${q} onInput=${e => setQ(e.target.value)} placeholder="Name, WhatsApp or card code" aria-label="Name, WhatsApp or card code" className="flex-1 min-w-0 pnl rounded-xl px-3 py-2"/>
+      <button className="rounded-xl bg-[#111111] text-white px-4 font-semibold">Search</button>
+    </form>
+    ${rows && !rows.length ? html`<p className="text-sm mut">No old card with stamps found.</p>` : null}
+    ${(rows || []).map(r => html`<div key=${r.card_id} className="flex items-center gap-2 pnl rounded-xl p-2">
+      <div className="flex-1 min-w-0"><div className="text-sm font-semibold truncate">${r.full_name} · ${r.stamps}/${m.stamps_required}</div>
+        <div className="text-xs mut truncate">${r.public_code}${r.phone_end ? ' · phone …' + r.phone_end : ''}${r.last_visit_at ? ' · ' + new Date(r.last_visit_at).toLocaleDateString('en-GB') : ''}</div></div>
+      <button disabled=${busy} onClick=${() => move(r)} className="rounded-xl bg-[#E0218A] text-[#1a1206] font-bold text-sm px-3 py-2">Transfer</button></div>`)}
+    <button onClick=${() => { setOpen(false); setRows(null); }} className="w-full text-sm mut py-1">Cancel</button>
+  </div>`;
 };
 
 const Scanner = ({ m, toast }) => {
@@ -271,6 +302,7 @@ const Scanner = ({ m, toast }) => {
       <div className="grid grid-cols-1 gap-2 mt-4">${[1].map(n => html`<button key=${n} disabled=${busy || hit.stamps >= req} onClick=${() => act('add_stamps', { p_card: hit.card_id, p_qty: n }, `Stamp added: +${Math.min(n, req - hit.stamps)}`)} className=${`rounded-xl font-bold text-xl h-14 ${hit.stamps >= req ? 'opacity-40 pnl' : 'bg-[#111111] text-white'}`}>+${n}</button>`)}</div>
       <button disabled=${busy || hit.stamps < req} onClick=${() => act('redeem_reward', { p_card: hit.card_id }, 'Reward given, card reset')} className=${`w-full mt-2 rounded-xl font-bold py-3 flex items-center justify-center gap-2 ${hit.stamps >= req ? 'bg-[#E0218A] text-[#1a0010]' : 'pnl opacity-50'}`}><${I} n="gift" s=${18}/>Give the reward</button>
       ${hit.stamps < req ? html`<p className="text-xs mut mt-2 text-center">Unlocked after ${req} stamps: the next visit is free.</p>` : null}
+      <${Transfer} key=${hit.card_id} m=${m} hit=${hit} toast=${toast} onDone=${c => { setHit(h => ({ ...h, stamps: c.stamps, rewards_redeemed: c.rewards_redeemed })); setDone('Old stamps moved to this card'); }}/>
     </div>` : html`<p className="text-sm mut text-center">Scan the customer's QR code or type their code.</p>`}
   </div>`;
 };
